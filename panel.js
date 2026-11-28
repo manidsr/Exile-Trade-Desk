@@ -26,9 +26,15 @@
       return null;
     }
   }
+  let sidebarView = {};
+  let pendingScroll = null;
+  function isCurrent(item) {
+    return item.key === route?.key || item.url === route?.url ||
+      (route && sidebarView.destination === route.url && sidebarView.bookmarkKey === item.key);
+  }
   function renderTitle() {
     if (document.title !== appliedTitle) nativeTitle = document.title;
-    const saved = state.saved.find(item => (item.key === route?.key || item.url === route?.url));
+    const saved = state.saved.find(isCurrent);
     const next = saved && ((route.live ? "● LIVE · " : "") + saved.name + " | " + route.league);
     if (next) {
       if (document.title !== next) document.title = next;
@@ -192,6 +198,10 @@
     field.replaceChildren(...names.map(name => new Option(folderPath(name),name)));
     field.value = names.includes(selected) ? selected : names[0];
   }
+  function focusBookmarkAction(key) {
+    const row = key && el('[data-bookmark-id="' + CSS.escape(key) + '"] .more');
+    (row || (el("#add").hidden ? el("#new") : el("#add"))).focus();
+  }
   function openBookmarkForm(info) {
     closeForms();
     editing = info;
@@ -208,9 +218,19 @@
   function bookmarkRow(group, item, siblings) {
     const info = tradeRoute(item.url);
     if (!info) return;
-    const row = element("div", "row" + (route?.key === info.key ? " current" : ""));
+    const row = element("div", "row" + (isCurrent(item) ? " current" : ""));
     const link = element("a","",item.name);
     link.href = info.url;
+    link.onclick = async event => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const view = {expanded:[...expandedFolders], selectedFolder, archive,
+        filter:el("#filter").value, scroll:el("#scroll").scrollTop};
+      const url = await request("prepareOpen",{url:info.url, bookmarkKey:item.key, view});
+      if (url === location.href) location.reload();
+      else if (url) location.assign(url);
+    };
     link.title = item.name + " · " + info.game + " · " + info.league;
     info.bookmarkKey = item.key;
     const id = "bookmark:" + item.key;
@@ -222,7 +242,7 @@
     group.append(row);
     if (menu !== id) return;
     const actions = element("div","menu");
-    actions.append(button("Edit", () => openBookmarkForm(info)));
+    actions.append(button("Edit bookmark", () => openBookmarkForm(info)));
     appendMoveOptions(actions,row,"bookmark",item.key);
     actions.append(button(item.archived ? "Restore" : "Archive", () =>
       change("archive", {bookmarkKey:item.key,url:info.url,archived:!item.archived})));
@@ -303,7 +323,7 @@
     el("#context").textContent = route ? route.game + " · " + route.league : "Path of Exile";
     el("#add").disabled = !route;
     el("#add").title = route ? "Save the current trade search" : "Run a trade search first";
-    el("#add").textContent = state.saved.some(item=>(item.key === route?.key || item.url === route?.url)) ? "Edit bookmark" : "Save search";
+    el("#add").hidden = state.saved.some(isCurrent);
     const hasArchive = state.saved.some(item=>item.archived);
     if (!hasArchive) archive = false;
     el("footer").hidden = !hasArchive;
@@ -316,6 +336,8 @@
       if (!byFolder.has(item.folder)) byFolder.set(item.folder,[]);
       byFolder.get(item.folder).push(item);
     }
+    const scroll = el("#scroll");
+    const previousScroll = scroll.scrollTop;
     const list = el("#list");
     el(".menu")?.remove();
     list.replaceChildren();
@@ -340,6 +362,8 @@
       return group;
     }
     list.append(...orderedContents(state,null).map(build).filter(Boolean));
+    scroll.scrollTop = pendingScroll ?? previousScroll;
+    pendingScroll = null;
     const popup = list.querySelector(".menu");
     if (popup) {
       el("#panel").append(popup);
@@ -387,8 +411,10 @@
   el("#hide").onclick = () => toggleDock(false);
   el("#toggle").onclick = () => toggleDock(true);
   for (const cancel of root.querySelectorAll(".cancel")) cancel.onclick = () => {
-    const origin = editing ? "#add" : "#new";
-    closeForms(); tell(""); el(origin).focus();
+    const origin = editing;
+    closeForms(); tell("");
+    if (origin) focusBookmarkAction(origin.bookmarkKey);
+    else el("#new").focus();
   };
   el("#folder-form").onsubmit = async event => {
     event.preventDefault();
@@ -406,11 +432,12 @@
   el("#bookmark-form").onsubmit = async event => {
     event.preventDefault();
     if (!editing) return;
+    const bookmarkKey = editing.bookmarkKey || editing.key;
     const folder = el("#folder").value;
     if (await change("save",{url:editing.url,bookmarkKey:editing.bookmarkKey,name:el("#name").value,folder})) {
       selectedFolder = folder; expandedFolders.add(folder);
       closeForms(); el("#filter").value = "";
-      tell("Bookmark saved."); render(); el("#add").focus();
+      tell("Bookmark saved."); render(); focusBookmarkAction(bookmarkKey);
     }
   };
   root.addEventListener("keydown",event => {
@@ -445,5 +472,15 @@
   chrome.storage.local.get({deskOpen:true}).then(pref=>{open = pref.deskOpen; syncDock(); render();});
   syncDock();
   navigate();
-  request("read").then(next => { if (next && !receivedUpdate) receive(next); });
+  Promise.all([request("read"),request("readView")]).then(([next,view]) => {
+    sidebarView = view || {};
+    if (view?.expanded) {
+      for (const id of view.expanded) expandedFolders.add(id);
+      selectedFolder = view.selectedFolder;
+      archive = view.archive;
+      el("#filter").value = view.filter;
+      pendingScroll = view.scroll;
+    }
+    receive(receivedUpdate || !next ? state : next);
+  });
 })();

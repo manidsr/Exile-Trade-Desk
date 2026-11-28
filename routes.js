@@ -30,3 +30,18 @@ function tradeRoute(address) {
     return null;
   }
 }
+
+async function bookmarkDestination(route) {
+  const url = new URL(route.url);
+  if (!url.searchParams.has("q")) return route.url;
+  const payload = JSON.parse(url.searchParams.get("q"));
+  // The share path encodes only the filters. Keep query URLs with extra settings intact.
+  if (Object.keys(payload).some(key => key !== "query" && key !== "sort") ||
+      ("sort" in payload && JSON.stringify(payload.sort) !== '{"price":"asc"}')) return route.url;
+
+  const stream = new Blob([JSON.stringify(payload.query)]).stream().pipeThrough(new CompressionStream("gzip"));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  const encoded = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(""))
+    .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  return url.origin + url.pathname.replace(/\/$/,"") + "/" + encoded;
+}

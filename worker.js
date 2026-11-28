@@ -3,6 +3,19 @@ importScripts("routes.js","transfer.js");
 let pending = Promise.resolve();
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (!sender.tab || sender.id !== chrome.runtime.id) return;
+  const viewKey = "sidebar:" + sender.tab.id;
+  if (message.type === "readView" || message.type === "prepareOpen") {
+    const prepare = async () => {
+      if (message.type === "readView") return (await chrome.storage.session.get(viewKey))[viewKey] || {};
+      const route = tradeRoute(message.url);
+      if (!route) throw new Error("Invalid trade search.");
+      const destination = await bookmarkDestination(route);
+      await chrome.storage.session.set({[viewKey]: {...message.view, destination, bookmarkKey:message.bookmarkKey}});
+      return destination;
+    };
+    prepare().then(state => reply({state}), error => reply({error:error.message}));
+    return true;
+  }
   // Serialize read/modify/write operations, including requests from different tabs.
   pending = pending.then(() => update(message, sender.tab.windowId)).then(
     state => reply({ state }),
@@ -10,6 +23,8 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   ).catch(() => {});
   return true;
 });
+
+chrome.tabs.onRemoved.addListener(tabId => chrome.storage.session.remove("sidebar:" + tabId));
 
 async function update(message, windowId) {
   const { desk = { saved: [], history: [] } } = await chrome.storage.local.get("desk");

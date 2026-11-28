@@ -1,10 +1,10 @@
-# Exile Trade Desk 0.8.1
+# Exile Trade Desk 0.8.2
 
 A single bookmark sidebar for Path of Exile 1 and 2 trade searches.
 
 **New folder** works from the trade homepage or a results page. Enter a folder name and optionally a short title to show beneath it. Empty folders stay in the sidebar. Edit the name or title from the folder’s options menu.
 
-Run a trade search, choose **Save search**, enter a bookmark title, and choose a folder. With no folders yet, your first bookmark goes in **General**. Click a bookmark to reopen its search. The options menu lets you edit, move, archive, restore, reorder, or delete it. Archived bookmarks are accessible at the bottom of the sidebar.
+Run a trade search, choose **Save search**, enter a bookmark title, and choose a folder. With no folders yet, your first bookmark goes in **General**. Click a bookmark to reopen its search in the same tab. The sidebar restores your expanded folders, filter, archive view, and scroll position. The options menu lets you edit, move, archive, restore, reorder, or delete it. Archived bookmarks are accessible at the bottom of the sidebar.
 
 Choose **New subfolder** from any folder menu to nest another folder. The bookmark editor shows full folder paths. **Open all in new tabs** opens each distinct search in that folder and its descendants in background tabs. The archive view opens only archived searches.
 
