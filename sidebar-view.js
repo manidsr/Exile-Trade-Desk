@@ -40,6 +40,7 @@ function createTradeSidebar(root) {
     form{background:#202326;border:1px solid #404246;margin:12px 14px 0;padding:12px;border-radius:8px}
     label{display:block;margin-bottom:9px;font-size:12px;font-weight:550}label input,label select{display:block;margin-top:4px;font-weight:400}
     label small{color:#a7aaac;font-weight:400}
+    #filter-preview{position:fixed;right:12px;width:min(294px,calc(100vw - 24px));max-height:85vh;overflow:hidden;pointer-events:none;z-index:2;white-space:pre-wrap;overflow-wrap:anywhere;padding:9px 12px;border:1px solid #655b49;border-radius:6px;background:#202225;color:#eee;font-size:12px;box-shadow:0 4px 16px #0007}
     #note:not(:empty){margin:9px 15px 0;color:#dec49c;font-size:12px}
     footer{border-top:1px solid #303235;padding:6px 10px}footer button{font-size:11px;color:#bec1c1}
     #toggle{margin-top:80px;background:#202326;border:1px solid #56504a;border-right:0;border-radius:7px 0 0 7px;color:#e5c699}
@@ -58,6 +59,7 @@ function createTradeSidebar(root) {
     <form hidden id="transfer"><label><span id="transfer-label">Folder code</span><textarea id="code" rows="4" style="box-sizing:border-box;width:100%;resize:vertical;background:#121416;color:inherit;border:1px solid #414449;border-radius:5px"></textarea></label>
     <label id="league-label" hidden>PoE 1 league<input id="league" maxlength="100"></label><div class="actions"><button type="submit" class="primary" id="transfer-submit">Import</button><button type="button" class="secondary cancel">Close</button></div></form><div id="note" role="status"></div>
     <div class="searchbox" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.4 10.4 3.6 3.6"/></svg><input id="filter" type="search" aria-label="Find folders or bookmarks" placeholder="Find folder or bookmark"></div>
+    <div hidden id="filter-preview" role="tooltip"></div>
     <div id="scroll"><div id="list"></div></div><footer hidden><button id="archive">Show archived bookmarks</button></footer></section>
     <button id="toggle" hidden aria-label="Open Trade Desk">‹ Trade Desk</button></div>`;
 }

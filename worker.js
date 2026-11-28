@@ -10,7 +10,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       const route = tradeRoute(message.url);
       if (!route) throw new Error("Invalid trade search.");
       const destination = await bookmarkDestination(route);
-      await chrome.storage.session.set({[viewKey]: {...message.view, destination, bookmarkKey:message.bookmarkKey}});
+      await chrome.storage.session.set({[viewKey]: {...message.view, sourceUrl:route.url, destination, bookmarkKey:message.bookmarkKey}});
       return destination;
     };
     prepare().then(state => reply({state}), error => reply({error:error.message}));
@@ -103,6 +103,14 @@ async function update(message, windowId) {
   const key = message.bookmarkKey || route.key;
   if (message.bookmarkKey && !desk.saved.some(item=>item.key === key && item.url === url)) throw new Error("Bookmark has changed.");
   switch (message.type) {
+    case "replace": {
+      const item = desk.saved.find(entry => entry.key === message.bookmarkKey && entry.url === url);
+      if (!item) throw new Error("Bookmark has changed. Open its menu again.");
+      const replacement = tradeRoute(message.currentUrl);
+      if (!replacement) throw new Error("Run the updated search on the trade site first.");
+      item.url = replacement.url;
+      break;
+    }
     case "save": {
       const name = String(message.name || "").trim().slice(0, 90);
       if (!name) throw new Error("Give this search a name.");
@@ -111,7 +119,7 @@ async function update(message, windowId) {
         if (desk.folders.length) throw new Error("Choose an existing folder.");
         desk.folders.push({ name: folder, title: "" });
       }
-      const existing = desk.saved.find(item => item.key === key);
+      const existing = message.bookmarkKey ? desk.saved.find(item => item.key === key) : desk.saved.find(item => item.url === url);
       if (existing) {
         if (existing.folder !== folder) delete existing.rank;
         Object.assign(existing, { name, folder });
@@ -119,7 +127,7 @@ async function update(message, windowId) {
       else {
         const first = orderedContents(desk,folder)[0];
         const rank = first ? Math.min(entryRank(first),0) - 1 : 0;
-        desk.saved.unshift({ key, url, name, folder, rank });
+        desk.saved.unshift({ key:crypto.randomUUID(), url, name, folder, rank });
       }
       break;
     }

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Exile Trade Desk",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "Save and title trade searches in custom build folders on the Path of Exile trade site.",
   "permissions": [
     "storage"
@@ -26,6 +26,7 @@
         "routes.js",
         "transfer.js",
         "sidebar-view.js",
+        "preview.js",
         "panel.js"
       ]
     }

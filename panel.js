@@ -29,8 +29,8 @@
   let sidebarView = {};
   let pendingScroll = null;
   function isCurrent(item) {
-    return item.key === route?.key || item.url === route?.url ||
-      (route && sidebarView.destination === route.url && sidebarView.bookmarkKey === item.key);
+    return item.url === route?.url ||
+      (route && sidebarView.destination === route.url && sidebarView.bookmarkKey === item.key && sidebarView.sourceUrl === item.url);
   }
   function renderTitle() {
     if (document.title !== appliedTitle) nativeTitle = document.title;
@@ -205,7 +205,7 @@
   function openBookmarkForm(info) {
     closeForms();
     editing = info;
-    const saved = state.saved.find(item => item.key === (info.bookmarkKey || info.key)) || state.saved.find(item => item.url === info.url);
+    const saved = state.saved.find(item => item.key === info.bookmarkKey) || state.saved.find(item => item.url === info.url);
     if (saved) editing = {...info,bookmarkKey:saved.key};
     el("#name").value = saved?.name || "";
     folderOptions(saved?.folder || selectedFolder);
@@ -231,7 +231,7 @@
       if (url === location.href) location.reload();
       else if (url) location.assign(url);
     };
-    link.title = item.name + " · " + info.game + " · " + info.league;
+    attachFilterPreview(link, info);
     info.bookmarkKey = item.key;
     const id = "bookmark:" + item.key;
     row.append(link, button("Options for " + item.name, () => toggleMenu(id), "more", "···"));
@@ -243,6 +243,16 @@
     if (menu !== id) return;
     const actions = element("div","menu");
     actions.append(button("Edit bookmark", () => openBookmarkForm(info)));
+    const replace = button("Update from current search", async () => {
+      const current = tradeRoute(location.href);
+      if (!current) { tell("Run the updated search on the trade site first."); return; }
+      if (await change("replace",{bookmarkKey:item.key,url:info.url,currentUrl:current.url})) {
+        tell("Updated “" + item.name + "” from the current search.");
+        focusBookmarkAction(item.key);
+      }
+    });
+    replace.disabled = !route || isCurrent(item);
+    actions.append(replace);
     appendMoveOptions(actions,row,"bookmark",item.key);
     actions.append(button(item.archived ? "Restore" : "Archive", () =>
       change("archive", {bookmarkKey:item.key,url:info.url,archived:!item.archived})));
@@ -318,6 +328,7 @@
     return group;
   }
   function render() {
+    el("#filter-preview").hidden = true;
     renderTitle();
     if (!open) return;
     el("#context").textContent = route ? route.game + " · " + route.league : "Path of Exile";
@@ -432,12 +443,13 @@
   el("#bookmark-form").onsubmit = async event => {
     event.preventDefault();
     if (!editing) return;
-    const bookmarkKey = editing.bookmarkKey || editing.key;
+    const savedUrl = editing.url;
+    const bookmarkKey = editing.bookmarkKey;
     const folder = el("#folder").value;
     if (await change("save",{url:editing.url,bookmarkKey:editing.bookmarkKey,name:el("#name").value,folder})) {
       selectedFolder = folder; expandedFolders.add(folder);
       closeForms(); el("#filter").value = "";
-      tell("Bookmark saved."); render(); focusBookmarkAction(bookmarkKey);
+      tell("Bookmark saved."); render(); focusBookmarkAction(bookmarkKey || state.saved.find(item => item.url === savedUrl)?.key);
     }
   };
   root.addEventListener("keydown",event => {
