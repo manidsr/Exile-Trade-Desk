@@ -27,6 +27,7 @@ function createTradeSidebar(root) {
     .labels{flex:1;min-width:0}.folder-name{font-size:13px;font-weight:600}.subtitle{font-size:11px;font-weight:400;color:#aeb0af;margin-top:2px}
     .count{font-variant-numeric:tabular-nums;color:#aaaeb0;font-size:11px}.chev{font-size:12px;color:#afb0ad}
     .row{display:flex;align-items:center;padding:0 4px 0 14px;border-top:1px solid #2b2d30;min-height:31px}
+    .row a img{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:6px}
     .row.current{box-shadow:inset 2px 0 #d7b682}
     .row a{color:#e0e1dd;text-decoration:none;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:6px 0}
     .more{font-size:14px;letter-spacing:1px;padding:2px 5px}
@@ -55,6 +56,7 @@ function createTradeSidebar(root) {
       <label>Title <small>(optional)</small><input id="folder-title" maxlength="90" placeholder="Endgame upgrades"></label>
       <div class="actions"><button class="primary" id="folder-submit" type="submit">Create folder</button><button class="secondary cancel" type="button">Cancel</button></div></form>
     <form id="bookmark-form" hidden><label>Bookmark title<input id="name" required maxlength="90" placeholder="Warlock Boots"></label>
+      <label>Item icon <small id="icon-kind">(optional)</small><input id="item-icon" maxlength="4096" placeholder="PoE CDN image URL"></label>
       <label>Folder<select id="folder"></select></label><div class="actions"><button class="primary" type="submit">Save</button><button class="secondary cancel" type="button">Cancel</button></div></form>
     <form hidden id="transfer"><label><span id="transfer-label">Folder code</span><textarea id="code" rows="4" style="box-sizing:border-box;width:100%;resize:vertical;background:#121416;color:inherit;border:1px solid #414449;border-radius:5px"></textarea></label>
     <label id="league-label" hidden>PoE 1 league<input id="league" maxlength="100"></label><div class="actions"><button type="submit" class="primary" id="transfer-submit">Import</button><button type="button" class="secondary cancel">Close</button></div></form><div id="note" role="status"></div>

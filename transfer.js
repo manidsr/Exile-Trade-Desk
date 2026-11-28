@@ -14,7 +14,7 @@ function exportTree(desk, id) {
   const contents = orderedContents(desk,id);
   return {
     name: folder.label || folder.name, title: folder.title || "",
-    bookmarks: contents.flatMap((item,rank) => item.key ? [{name:item.name,url:item.url,archived:!!item.archived,rank}] : []),
+    bookmarks: contents.flatMap((item,rank) => item.key ? [{name:item.name,url:item.url,...(item.icon && {icon:item.icon}),archived:!!item.archived,rank}] : []),
     children: contents.flatMap((item,rank) => item.key ? [] : [{...exportTree(desk,item.name),rank}])
   };
 }
@@ -76,7 +76,8 @@ function insertTree(desk, tree) {
     for (const item of node.bookmarks) {
       const info = tradeRoute(item.url);
       if (!info || typeof item.name !== "string" || !item.name.trim()) throw new Error("Invalid bookmark in " + label);
-      desk.saved.push({key:crypto.randomUUID(),folder:id,name:item.name,url:info.url,archived:!!item.archived,rank:entryRank(item)});
+      const icon = tradeItemIcon(item.icon);
+      desk.saved.push({...(icon && {icon:icon.url}),key:crypto.randomUUID(),folder:id,name:item.name,url:info.url,archived:!!item.archived,rank:entryRank(item)});
     }
     for (const child of node.children) add(child,id,depth+1);
   }

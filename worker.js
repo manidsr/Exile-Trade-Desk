@@ -1,4 +1,4 @@
-importScripts("routes.js","transfer.js");
+importScripts("routes.js","item-icons.js","transfer.js");
 
 let pending = Promise.resolve();
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
@@ -112,6 +112,8 @@ async function update(message, windowId) {
       break;
     }
     case "save": {
+      const icon = tradeItemIcon(message.icon);
+      if (message.icon && !icon) throw new Error("Enter a PoE CDN item image URL.");
       const name = String(message.name || "").trim().slice(0, 90);
       if (!name) throw new Error("Give this search a name.");
       const folder = String(message.folder || "").trim().slice(0, 60) || "General";
@@ -123,11 +125,15 @@ async function update(message, windowId) {
       if (existing) {
         if (existing.folder !== folder) delete existing.rank;
         Object.assign(existing, { name, folder });
+        if (message.icon !== undefined) {
+          if (icon) existing.icon = icon.url;
+          else delete existing.icon;
+        }
       }
       else {
         const first = orderedContents(desk,folder)[0];
         const rank = first ? Math.min(entryRank(first),0) - 1 : 0;
-        desk.saved.unshift({ key:crypto.randomUUID(), url, name, folder, rank });
+        desk.saved.unshift({ key:crypto.randomUUID(), url, name, folder, rank, ...(icon && {icon:icon.url}) });
       }
       break;
     }

@@ -208,6 +208,10 @@
     const saved = state.saved.find(item => item.key === info.bookmarkKey) || state.saved.find(item => item.url === info.url);
     if (saved) editing = {...info,bookmarkKey:saved.key};
     el("#name").value = saved?.name || "";
+    const current = saved ? isCurrent(saved) : info.url === tradeRoute(location.href)?.url;
+    const icon = tradeItemIcon(saved?.icon) || (current && resultItemIcon());
+    el("#item-icon").value = icon?.url || "";
+    showIconKind();
     folderOptions(saved?.folder || selectedFolder);
     el("#bookmark-form").hidden = false;
     menu = null;
@@ -220,6 +224,16 @@
     if (!info) return;
     const row = element("div", "row" + (isCurrent(item) ? " current" : ""));
     const link = element("a","",item.name);
+    const icon = tradeItemIcon(item.icon);
+    if (icon) {
+      const image = document.createElement("img");
+      image.alt = "";
+      image.loading = "lazy";
+      image.draggable = false;
+      image.onerror = () => image.remove();
+      image.src = icon.url;
+      link.prepend(image);
+    }
     link.href = info.url;
     link.onclick = async event => {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -440,13 +454,20 @@
       render(); el("#new").focus();
     }
   };
+  function showIconKind() {
+    const input = el("#item-icon");
+    const icon = tradeItemIcon(input.value);
+    input.setCustomValidity(input.value.trim() && !icon ? "Enter a PoE CDN item image URL." : "");
+    el("#icon-kind").textContent = icon ? icon.label : "(optional)";
+  }
+  el("#item-icon").oninput = showIconKind;
   el("#bookmark-form").onsubmit = async event => {
     event.preventDefault();
     if (!editing) return;
     const savedUrl = editing.url;
     const bookmarkKey = editing.bookmarkKey;
     const folder = el("#folder").value;
-    if (await change("save",{url:editing.url,bookmarkKey:editing.bookmarkKey,name:el("#name").value,folder})) {
+    if (await change("save",{url:editing.url,bookmarkKey:editing.bookmarkKey,name:el("#name").value,icon:el("#item-icon").value.trim(),folder})) {
       selectedFolder = folder; expandedFolders.add(folder);
       closeForms(); el("#filter").value = "";
       tell("Bookmark saved."); render(); focusBookmarkAction(bookmarkKey || state.saved.find(item => item.url === savedUrl)?.key);
