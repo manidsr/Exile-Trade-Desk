@@ -208,8 +208,7 @@
     const saved = state.saved.find(item => item.key === info.bookmarkKey) || state.saved.find(item => item.url === info.url);
     if (saved) editing = {...info,bookmarkKey:saved.key};
     el("#name").value = saved?.name || "";
-    const current = saved ? isCurrent(saved) : info.url === tradeRoute(location.href)?.url;
-    const icon = tradeItemIcon(saved?.icon) || (current && resultItemIcon());
+    const icon = tradeItemIcon(saved?.icon);
     el("#item-icon").value = icon?.url || "";
     showIconKind();
     folderOptions(saved?.folder || selectedFolder);
@@ -224,7 +223,7 @@
     if (!info) return;
     const row = element("div", "row" + (isCurrent(item) ? " current" : ""));
     const link = element("a","",item.name);
-    const icon = tradeItemIcon(item.icon);
+    const icon = tradeItemIcon(item.icon) || iconForBookmarkName(item.name,info.game);
     if (icon) {
       const image = document.createElement("img");
       image.alt = "";
@@ -458,9 +457,11 @@
     const input = el("#item-icon");
     const icon = tradeItemIcon(input.value);
     input.setCustomValidity(input.value.trim() && !icon ? "Enter a PoE CDN item image URL." : "");
-    el("#icon-kind").textContent = icon ? icon.label : "(optional)";
+    const inferred = editing && iconForBookmarkName(el("#name").value, editing.game);
+    el("#icon-kind").textContent = icon?.label || (inferred ? "Auto · " + inferred.label : "Auto from name");
   }
   el("#item-icon").oninput = showIconKind;
+  el("#name").oninput = showIconKind;
   el("#bookmark-form").onsubmit = async event => {
     event.preventDefault();
     if (!editing) return;

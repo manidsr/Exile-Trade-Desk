@@ -24,12 +24,3 @@ function tradeItemIcon(input) {
     return {url:url.origin + url.pathname, label:label + (fractured ? " · Fractured" : "")};
   } catch { return null; }
 }
-
-function resultItemIcon() {
-  const images = document.querySelectorAll(".resultset .row img, .results .result img, [data-id].row img");
-  for (const image of images) {
-    const icon = tradeItemIcon(image.currentSrc || image.src);
-    if (icon) return icon;
-  }
-  return null;
-}
