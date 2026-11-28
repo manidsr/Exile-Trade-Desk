@@ -1,4 +1,4 @@
-# Exile Trade Desk 0.10.1
+# Exile Trade Desk 0.11.0
 
 A single bookmark sidebar for Path of Exile 1 and 2 trade searches.
 
@@ -24,3 +24,5 @@ Extract the ZIP, open chrome://extensions, enable **Developer mode**, click **Lo
 
 **Folder sharing (0.6)** — Open a folder’s options, choose Export folder and copy its code. Import in the header accepts this code and Better Trading v3 PoE 1 folder codes with compressed search entries. For Better Trading codes, choose the league before importing. A native export includes the complete tree, bookmark ordering and archived entries. Import creates a new top-level folder and adds a number if its name already exists.
 "# Exile-Trade-Desk" 
+
+PoE 1 name matching includes unique items, skill and support gems, flasks, and standard, Abyss, cluster, and timeless jewels. Unique names take priority over base types in bookmark titles. The bundled catalogs use RePoE artwork mappings.

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Exile Trade Desk",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Save and title trade searches in custom build folders on the Path of Exile trade site.",
   "permissions": [
     "storage"
