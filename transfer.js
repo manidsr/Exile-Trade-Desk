@@ -83,3 +83,12 @@ function insertTree(desk, tree) {
   }
   add(tree,null,0);
 }
+
+function folderSearchCounts(folders, byFolder) {
+  const counts = new Map();
+  const parents = new Map(folders.map(folder => [folder.name,folder.parent]));
+  for (const [folder, items] of byFolder) {
+    for (let id = folder; id; id = parents.get(id)) counts.set(id,(counts.get(id) || 0) + items.length);
+  }
+  return counts;
+}

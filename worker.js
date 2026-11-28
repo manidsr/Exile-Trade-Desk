@@ -4,20 +4,38 @@ let pending = Promise.resolve();
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (!sender.tab || sender.id !== chrome.runtime.id) return;
   const viewKey = "sidebar:" + sender.tab.id;
-  if (message.type === "readView" || message.type === "prepareOpen") {
-    const prepare = async () => {
-      if (message.type === "readView") return (await chrome.storage.session.get(viewKey))[viewKey] || {};
+  async function handle() {
+    if (message.type === "readView") {
+      const openerKey = "sidebar:" + sender.tab.openerTabId;
+      const views = await chrome.storage.session.get([viewKey, openerKey]);
+      if (views[viewKey]) return views[viewKey];
+      const inherited = views[openerKey];
+      if (!inherited) return {};
+      const view = {...inherited, destination:null, bookmarkKey:null, reveal:true};
+      await chrome.storage.session.set({[viewKey]:view});
+      return view;
+    }
+    if (message.type === "saveView") {
+      const stored = (await chrome.storage.session.get(viewKey))[viewKey];
+      await chrome.storage.session.set({[viewKey]:{...stored,...message.view,reveal:false}});
+      return true;
+    }
+    if (message.type === "prepareOpen" || message.type === "openTab") {
       const route = tradeRoute(message.url);
       if (!route) throw new Error("Invalid trade search.");
       const destination = await bookmarkDestination(route);
-      await chrome.storage.session.set({[viewKey]: {...message.view, sourceUrl:route.url, destination, bookmarkKey:message.bookmarkKey}});
+      const view = {...message.view, sourceUrl:route.url, destination, bookmarkKey:message.bookmarkKey};
+      if (message.type === "openTab") {
+        await openSearchTab(sender.tab, destination, view, !!message.active);
+      } else {
+        await chrome.storage.session.set({[viewKey]:view});
+      }
       return destination;
-    };
-    prepare().then(state => reply({state}), error => reply({error:error.message}));
-    return true;
+    }
+    return update(message, sender.tab);
   }
-  // Serialize read/modify/write operations, including requests from different tabs.
-  pending = pending.then(() => update(message, sender.tab.windowId)).then(
+  // Keep navigation snapshots and desk mutations in message order.
+  pending = pending.then(handle).then(
     state => reply({ state }),
     error => reply({ error: error.message })
   ).catch(() => {});
@@ -26,7 +44,26 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 
 chrome.tabs.onRemoved.addListener(tabId => chrome.storage.session.remove("sidebar:" + tabId));
 
-async function update(message, windowId) {
+async function openSearchTab(source, url, view, active = false) {
+  const tab = await chrome.tabs.create({url:"about:blank", windowId:source.windowId, openerTabId:source.id, active});
+  try {
+    await chrome.storage.session.set({["sidebar:" + tab.id]:{...view,reveal:true}});
+    await chrome.tabs.update(tab.id,{url});
+  } catch (error) {
+    await chrome.tabs.remove(tab.id);
+    throw error;
+  }
+}
+
+function folderTreeIds(desk, root) {
+  const ids = new Set([root]);
+  for (const id of ids) {
+    for (const folder of desk.folders) if (folder.parent === id) ids.add(folder.name);
+  }
+  return ids;
+}
+
+async function update(message, tab) {
   const { desk = { saved: [], history: [] } } = await chrome.storage.local.get("desk");
   // Earlier releases stored folder names only on bookmarks.
   if (!desk.folders) {
@@ -79,22 +116,41 @@ async function update(message, windowId) {
     await chrome.storage.local.set({ desk });
     return desk;
   }
-  if (message.type === "openFolder") {
-    const ids = new Set([message.folder]);
-    for (const id of ids) {
-      for (const folder of desk.folders) if (folder.parent === id) ids.add(folder.name);
+  if (["deleteFolder","moveFolder","openFolder"].includes(message.type)) {
+    const folder = desk.folders.find(entry => entry.name === message.folder);
+    if (!folder) throw new Error("Folder no longer exists.");
+    const ids = folderTreeIds(desk,folder.name);
+    if (message.type === "deleteFolder") {
+      desk.saved = desk.saved.filter(item => !ids.has(item.folder));
+      desk.folders = desk.folders.filter(entry => !ids.has(entry.name));
+    } else if (message.type === "moveFolder") {
+      const parent = message.parent;
+      if (parent !== null && (!desk.folders.some(entry => entry.name === parent) || ids.has(parent)))
+        throw new Error("Choose a destination outside this folder.");
+      if (desk.folders.some(entry => entry !== folder && (entry.parent || null) === parent &&
+          (entry.label || entry.name).toLowerCase() === (folder.label || folder.name).toLowerCase()))
+        throw new Error("A folder with that name already exists there.");
+      folder.parent = parent;
+      const siblings = orderedContents(desk,parent).filter(entry => entry !== folder);
+      siblings.push(folder);
+      siblings.forEach((entry,rank) => { entry.rank = rank; });
+    } else {
+      const urls = new Map();
+      for (const item of desk.saved) {
+        if (ids.has(item.folder) && !!item.archived === !!message.archived && !urls.has(item.url))
+          urls.set(item.url,item);
+      }
+      let opened = 0;
+      for (const item of urls.values()) {
+        try {
+          const destination = await bookmarkDestination(tradeRoute(item.url));
+          await openSearchTab(tab,destination,{...message.view,sourceUrl:item.url,destination,bookmarkKey:item.key});
+        } catch { throw new Error("Opened " + opened + " of " + urls.size + " tabs."); }
+        opened++;
+      }
+      return desk;
     }
-    const urls = new Set();
-    for (const item of desk.saved) {
-      const route = tradeRoute(item.url);
-      if (route && ids.has(item.folder) && !!item.archived === !!message.archived) urls.add(route.url);
-    }
-    let opened = 0;
-    for (const url of urls) {
-      try { await chrome.tabs.create({ url, active: false, windowId }); }
-      catch { throw new Error("Opened " + opened + " of " + urls.size + " tabs."); }
-      opened++;
-    }
+    await chrome.storage.local.set({desk});
     return desk;
   }
   const route = tradeRoute(message.url);
