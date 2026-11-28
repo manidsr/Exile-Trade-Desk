@@ -1,0 +1,22 @@
+# Exile Trade Desk 0.8.1
+
+A single bookmark sidebar for Path of Exile 1 and 2 trade searches.
+
+**New folder** works from the trade homepage or a results page. Enter a folder name and optionally a short title to show beneath it. Empty folders stay in the sidebar. Edit the name or title from the folder’s options menu.
+
+Run a trade search, choose **Save search**, enter a bookmark title, and choose a folder. With no folders yet, your first bookmark goes in **General**. Click a bookmark to reopen its search. The options menu lets you edit, move, archive, restore, reorder, or delete it. Archived bookmarks are accessible at the bottom of the sidebar.
+
+Choose **New subfolder** from any folder menu to nest another folder. The bookmark editor shows full folder paths. **Open all in new tabs** opens each distinct search in that folder and its descendants in background tabs. The archive view opens only archived searches.
+
+Use a folder’s **··· → Move up / Move down** to change its position among visible sibling searches and folders, or drag its dotted grip. Moving a folder keeps its bookmarks and subfolders together. Drag a folder header above or below a search or another folder at the same level to reorder it. Drag a saved search onto a folder header to move it there, or to the upper or lower half of another bookmark to place it before or after that bookmark. The gold highlight marks the drop location.
+
+## Update an existing installation
+
+Extract the ZIP and copy the files inside exile-trade-desk into the folder you already loaded in Chrome. Open chrome://extensions, click **Reload** on Exile Trade Desk, and refresh your trade tab. Using the same path and Chrome profile retains your data. Existing folder names are carried forward, including folders with archived bookmarks. Earlier pins and history stay in local storage.
+
+## First installation
+
+Extract the ZIP, open chrome://extensions, enable **Developer mode**, click **Load unpacked**, and choose the folder containing manifest.json. Open or refresh the official trade site.
+
+**Folder sharing (0.6)** — Open a folder’s options, choose Export folder and copy its code. Import in the header accepts this code and Better Trading v3 PoE 1 folder codes with compressed search entries. For Better Trading codes, choose the league before importing. A native export includes the complete tree, bookmark ordering and archived entries. Import creates a new top-level folder and adds a number if its name already exists.
+"# Exile-Trade-Desk" 
