@@ -1,0 +1,3 @@
+@media (min-width: 900px) {
+  html[data-exile-desk-open] body { margin-right: 320px !important; }
+}

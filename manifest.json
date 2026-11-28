@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Exile Trade Desk",
+  "version": "0.8.1",
+  "description": "Save and title trade searches in custom build folders on the Path of Exile trade site.",
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.pathofexile.com/trade",
+        "https://www.pathofexile.com/trade/*",
+        "https://pathofexile.com/trade",
+        "https://pathofexile.com/trade/*",
+        "https://www.pathofexile.com/trade2",
+        "https://www.pathofexile.com/trade2/*",
+        "https://pathofexile.com/trade2",
+        "https://pathofexile.com/trade2/*"
+      ],
+      "css": ["dock.css"],
+      "js": [
+        "routes.js",
+        "transfer.js",
+        "sidebar-view.js",
+        "panel.js"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "icons/desk-16.png",
+    "48": "icons/desk-48.png",
+    "128": "icons/desk-128.png"
+  }
+}
