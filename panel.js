@@ -225,13 +225,7 @@
     const link = element("a","",item.name);
     const icon = tradeItemIcon(item.icon) || iconForBookmarkName(item.name,info.game);
     if (icon) {
-      const image = document.createElement("img");
-      image.alt = "";
-      image.loading = "lazy";
-      image.draggable = false;
-      image.onerror = () => image.remove();
-      image.src = icon.url;
-      link.prepend(image);
+      link.prepend(createItemThumbnail(icon.url));
     }
     link.href = info.url;
     link.onclick = async event => {

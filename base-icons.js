@@ -3105,7 +3105,7 @@ function iconWords(text) {
 const artRoot = "https://web.poecdn.com/image/Art/2DItems/";
 const sharedIconNames = new Map();
 function registerArt(names, path) {
-  for (const name of names) sharedIconNames.set(name,artRoot + path + ".png");
+  for (const name of names) sharedIconNames.set(name,renderedItemIcons[path] || artRoot + path + ".png");
 }
 registerArt(["boot","boots","bootsint4"],"Armours/Boots/BootsInt4");
 registerArt(["wand","wands","wand3"],"Weapons/OneHandWeapons/Wands/Wand3");
@@ -3118,11 +3118,11 @@ sharedIconNames.set("fractured wand",generatedArt + "WzI1LDE0LHsiZiI6IjJESXRlbXM
 
 const poe1IconNames = new Map(sharedIconNames);
 for (const [name,path] of Object.entries(baseItemArt)) {
-  poe1IconNames.set(iconWords(name),artRoot + path + ".png");
+  poe1IconNames.set(iconWords(name),renderedItemIcons[path] || artRoot + path + ".png");
 }
 
 const uniqueIconNames = new Map(Object.entries(uniqueItemArt).map(([name,path]) =>
-  [iconWords(name),artRoot + path + ".png"]));
+  [iconWords(name),renderedItemIcons[path] || artRoot + path + ".png"]));
 
 function matchItemIcon(words, catalog) {
   for (let length = words.length; length > 0; length--) {

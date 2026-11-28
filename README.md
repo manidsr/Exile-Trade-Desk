@@ -1,4 +1,4 @@
-# Exile Trade Desk 0.11.0
+# Exile Trade Desk 0.11.1
 
 A single bookmark sidebar for Path of Exile 1 and 2 trade searches.
 
@@ -26,3 +26,5 @@ Extract the ZIP, open chrome://extensions, enable **Developer mode**, click **Lo
 "# Exile-Trade-Desk" 
 
 PoE 1 name matching includes unique items, skill and support gems, flasks, and standard, Abyss, cluster, and timeless jewels. Unique names take priority over base types in bookmark titles. The bundled catalogs use RePoE artwork mappings.
+
+Gem and unique flask icons use official composed CDN images when available. Raw flask and gem sprite strips are assembled into one thumbnail.

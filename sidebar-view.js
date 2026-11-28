@@ -27,7 +27,7 @@ function createTradeSidebar(root) {
     .labels{flex:1;min-width:0}.folder-name{font-size:13px;font-weight:600}.subtitle{font-size:11px;font-weight:400;color:#aeb0af;margin-top:2px}
     .count{font-variant-numeric:tabular-nums;color:#aaaeb0;font-size:11px}.chev{font-size:12px;color:#afb0ad}
     .row{display:flex;align-items:center;padding:0 4px 0 14px;border-top:1px solid #2b2d30;min-height:31px}
-    .row a img{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:6px}
+    .row a img,.row a canvas{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:6px}
     .row.current{box-shadow:inset 2px 0 #d7b682}
     .row a{color:#e0e1dd;text-decoration:none;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:6px 0}
     .more{font-size:14px;letter-spacing:1px;padding:2px 5px}
