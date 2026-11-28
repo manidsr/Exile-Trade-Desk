@@ -3110,6 +3110,19 @@ function registerArt(names, path) {
 registerArt(["boot","boots","bootsint4"],"Armours/Boots/BootsInt4");
 registerArt(["wand","wands","wand3"],"Weapons/OneHandWeapons/Wands/Wand3");
 
+// Representative base art for searches that describe an equipment class.
+for (const [aliases,base] of [
+  ["shield shields buckler bucklers","Splintered Tower Shield"],
+  ["helmet helmets helm helms","Iron Hat"], ["glove gloves gauntlets","Rawhide Gloves"],
+  ["armour armor chest chestpiece","Plate Vest"], ["ring rings","Iron Ring"],
+  ["amulet amulets necklace","Coral Amulet"], ["belt belts","Rustic Sash"],
+  ["bow bows","Crude Bow"], ["quiver quivers","Broadhead Arrow Quiver"],
+  ["sword swords","Rusted Sword"], ["axe axes","Stone Axe"], ["mace maces club clubs","Driftwood Club"],
+  ["sceptre sceptres scepter scepters","Driftwood Sceptre"], ["staff staves quarterstaff quarterstaves","Quarterstaff"],
+  ["claw claws","Nailed Fist"], ["dagger daggers","Glass Shank"], ["jewel jewels","Cobalt Jewel"],
+  ["flask flasks","Small Life Flask"], ["gem gems","Portal"]
+]) registerArt(aliases.split(" "),baseItemArt[base]);
+
 const generatedArt = "https://web.poecdn.com/gen/image/";
 sharedIconNames.set("whispers of infinity",generatedArt + "WzI1LDE0LHsiZiI6IjJESXRlbXMvQW11bGV0cy9XaGlzcGVyc29mSW5maW5pdHkiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/4fc9361433/WhispersofInfinity.png");
 sharedIconNames.set("whispersofinfinity",generatedArt + "WzI1LDE0LHsiZiI6IjJESXRlbXMvQW11bGV0cy9XaGlzcGVyc29mSW5maW5pdHkiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/4fc9361433/WhispersofInfinity.png");

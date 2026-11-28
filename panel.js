@@ -28,13 +28,15 @@
   }
   let sidebarView = {};
   let pendingScroll = null;
-  function isCurrent(item) {
-    return item.url === route?.url ||
-      (route && sidebarView.destination === route.url && sidebarView.bookmarkKey === item.key && sidebarView.sourceUrl === item.url);
-  }
+  let currentBookmark;
+  function isCurrent(item) { return item === currentBookmark; }
   function renderTitle() {
     if (document.title !== appliedTitle) nativeTitle = document.title;
-    const saved = state.saved.find(isCurrent);
+    currentBookmark = route && (
+      (sidebarView.destination === route.url && state.saved.find(entry =>
+        entry.key === sidebarView.bookmarkKey && entry.url === sidebarView.sourceUrl)) ||
+      state.saved.find(entry => entry.url === route.url));
+    const saved = currentBookmark;
     const next = saved && ((route.live ? "● LIVE · " : "") + saved.name + " | " + route.league);
     if (next) {
       if (document.title !== next) document.title = next;
@@ -46,6 +48,14 @@
   }
   let archive = false;
   const expandedFolders = new Set();
+  let viewReady = false;
+  function viewSnapshot() {
+    return {expanded:[...expandedFolders], selectedFolder, archive,
+      filter:el("#filter").value, scroll:el("#scroll").scrollTop};
+  }
+  function rememberView(extra) {
+    if (viewReady) request("saveView",{view:{...viewSnapshot(),...extra}});
+  }
   let menu = null;
   let open = true;
   function element(tag, className, text) {
@@ -226,17 +236,29 @@
     const icon = tradeItemIcon(item.icon) || iconForBookmarkName(item.name,info.game);
     if (icon) {
       link.prepend(createItemThumbnail(icon.url));
+    } else {
+      const fallback = element("span","search-icon");
+      fallback.setAttribute("aria-hidden","true");
+      link.prepend(fallback);
     }
     link.href = info.url;
-    link.onclick = async event => {
-      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const view = {expanded:[...expandedFolders], selectedFolder, archive,
-        filter:el("#filter").value, scroll:el("#scroll").scrollTop};
-      const url = await request("prepareOpen",{url:info.url, bookmarkKey:item.key, view});
+    async function openBookmark(newTab, active = false) {
+      const url = await request(newTab ? "openTab" : "prepareOpen",{
+        url:info.url, bookmarkKey:item.key, view:viewSnapshot(), active});
+      if (!url || newTab) return;
       if (url === location.href) location.reload();
-      else if (url) location.assign(url);
+      else location.assign(url);
+    }
+    link.oncontextmenu = () => rememberView({contextBookmark:item.key});
+    link.onclick = event => {
+      if (event.button !== 0 || event.altKey || (event.shiftKey && !event.ctrlKey && !event.metaKey)) return;
+      event.preventDefault();
+      openBookmark(event.ctrlKey || event.metaKey,event.shiftKey);
+    };
+    link.onauxclick = event => {
+      if (event.button !== 1) return;
+      event.preventDefault();
+      openBookmark(true,event.shiftKey);
     };
     attachFilterPreview(link, info);
     info.bookmarkKey = item.key;
@@ -249,6 +271,7 @@
     group.append(row);
     if (menu !== id) return;
     const actions = element("div","menu");
+    actions.append(button("Open in new tab", () => { dismissMenu(); openBookmark(true); }));
     actions.append(button("Edit bookmark", () => openBookmarkForm(info)));
     const replace = button("Update from current search", async () => {
       const current = tradeRoute(location.href);
@@ -284,7 +307,7 @@
       actions.append(shift);
     }
   }
-  function folderGroup(folder, items, matched, query) {
+  function folderGroup(folder, items, matched, query, count) {
     const group = element("section","group");
     group.dataset.folderId = folder.name;
     const header = element("div","folder");
@@ -295,7 +318,7 @@
     const fold = button(folder.label || folder.name, () => {
       selectedFolder = folder.name;
       if (expandedFolders.has(folder.name)) expandedFolders.delete(folder.name); else expandedFolders.add(folder.name);
-      render();
+      render(); rememberView();
     },"fold");
     fold.disabled = Boolean(query);
     fold.setAttribute("aria-expanded", String(expanded));
@@ -307,7 +330,7 @@
     icon.setAttribute("viewBox","0 0 20 20");
     icon.setAttribute("aria-hidden","true");
     icon.innerHTML = '<path d="M2 5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.5"/>';
-    fold.replaceChildren(icon, labels, element("span","count",String(items.length)), element("span","chev",expanded ? "⌄" : "›"));
+    fold.replaceChildren(icon, labels, element("span","count",String(count)), element("span","chev",expanded ? "⌄" : "›"));
     const id = "folder:" + folder.name;
     header.append(grip,fold,button("Options for " + (folder.label || folder.name), () => toggleMenu(id), "more", "···"));
     wireDrag(header,"folder",folder.name,folder.parent || null);
@@ -318,7 +341,7 @@
       actions.append(button("New subfolder", () => openFolderForm(null, folder.name)));
       const openAll = button("Open all in new tabs", async () => {
         openAll.disabled = true;
-        if (await change("openFolder", {folder:folder.name,archived:archive})) tell("Folder links opened in new tabs.");
+        if (await change("openFolder", {folder:folder.name,archived:archive,view:viewSnapshot()})) tell("Folder links opened in new tabs.");
         openAll.disabled = false;
       });
       openAll.disabled = !state.saved.some(item => !!item.archived === archive && insideFolder(item.folder,folder.name) && tradeRoute(item.url));
@@ -326,6 +349,25 @@
       actions.append(button("Export folder",()=>transfer(folder)));
       actions.append(button("Edit folder", () => openFolderForm(folder)));
       appendMoveOptions(actions,group,"folder",folder.name);
+      actions.append(button("Move folder…", () => {
+        const select = element("select");
+        select.setAttribute("aria-label","Destination folder");
+        if (folder.parent) select.add(new Option("Top level",""));
+        for (const entry of state.folders) {
+          if (entry.name !== folder.parent && !insideFolder(entry.name,folder.name))
+            select.add(new Option(folderPath(entry.name),entry.name));
+        }
+        const move = button("Move here", () => change("moveFolder",{folder:folder.name,parent:select.value || null}));
+        move.disabled = !select.length;
+        actions.replaceChildren(select,move,button("Cancel", () => toggleMenu(id)));
+        positionMenu();
+        select.focus();
+      }));
+      actions.append(button("Delete folder", () => {
+        actions.replaceChildren(element("p","","Delete this folder, all subfolders and their searches, including archived searches?"),
+          button("Confirm delete", () => change("deleteFolder",{folder:folder.name})),button("Cancel", () => toggleMenu(id)));
+        positionMenu();
+      }));
       group.append(actions);
     }
     if (expanded) {
@@ -354,6 +396,7 @@
       if (!byFolder.has(item.folder)) byFolder.set(item.folder,[]);
       byFolder.get(item.folder).push(item);
     }
+    const counts = folderSearchCounts(state.folders,byFolder);
     const scroll = el("#scroll");
     const previousScroll = scroll.scrollTop;
     const list = el("#list");
@@ -368,7 +411,7 @@
       });
       const children = state.folders.filter(f => f.parent === folder.name).map(build).filter(Boolean);
       if (!children.length && !matched.length && (!folderMatch || archive)) return null;
-      const group = folderGroup(folder,items,matched,query);
+      const group = folderGroup(folder,items,matched,query,counts.get(folder.name) || 0);
       if (query || expandedFolders.has(folder.name)) {
         const nodes = new Map([...group.querySelectorAll(":scope > .row"),...children].map(node =>
           [node.dataset.folderId ? "f"+node.dataset.folderId : "b"+node.dataset.bookmarkId,node]));
@@ -418,14 +461,19 @@
     submit.disabled = true;
     try {
       if (await change("import",{code:code.value,league:el("#league").value})) {
-        closeForms(); archive = false; el("#filter").value = ""; render(); tell("Folder imported.");
+        closeForms(); archive = false; el("#filter").value = ""; render(); rememberView(); tell("Folder imported.");
       }
     } finally { submit.disabled = false; }
   };
   el("#new").onclick = () => openFolderForm(null);
   el("#add").onclick = () => { if (route) openBookmarkForm(route); };
-  el("#filter").oninput = render;
-  el("#archive").onclick = () => { archive = !archive; menu = null; tell(""); render(); };
+  el("#filter").oninput = () => { render(); rememberView(); };
+  let scrollTimer;
+  el("#scroll").addEventListener("scroll", () => {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(rememberView,120);
+  });
+  el("#archive").onclick = () => { archive = !archive; menu = null; tell(""); render(); rememberView(); };
   el("#hide").onclick = () => toggleDock(false);
   el("#toggle").onclick = () => toggleDock(true);
   for (const cancel of root.querySelectorAll(".cancel")) cancel.onclick = () => {
@@ -444,7 +492,7 @@
       expandedFolders.add(parentFolder);
       closeForms(); archive = false; el("#filter").value = "";
       tell(original ? "Folder updated." : "Folder created.");
-      render(); el("#new").focus();
+      render(); rememberView(); el("#new").focus();
     }
   };
   function showIconKind() {
@@ -452,7 +500,7 @@
     const icon = tradeItemIcon(input.value);
     input.setCustomValidity(input.value.trim() && !icon ? "Enter a PoE CDN item image URL." : "");
     const inferred = editing && iconForBookmarkName(el("#name").value, editing.game);
-    el("#icon-kind").textContent = icon?.label || (inferred ? "Auto · " + inferred.label : "Auto from name");
+    el("#icon-kind").textContent = icon?.label || (inferred ? "Auto · " + inferred.label : "Auto · Search");
   }
   el("#item-icon").oninput = showIconKind;
   el("#name").oninput = showIconKind;
@@ -465,7 +513,7 @@
     if (await change("save",{url:editing.url,bookmarkKey:editing.bookmarkKey,name:el("#name").value,icon:el("#item-icon").value.trim(),folder})) {
       selectedFolder = folder; expandedFolders.add(folder);
       closeForms(); el("#filter").value = "";
-      tell("Bookmark saved."); render(); focusBookmarkAction(bookmarkKey || state.saved.find(item => item.url === savedUrl)?.key);
+      tell("Bookmark saved."); render(); rememberView(); focusBookmarkAction(bookmarkKey || state.saved.find(item => item.url === savedUrl)?.key);
     }
   };
   root.addEventListener("keydown",event => {
@@ -509,6 +557,28 @@
       el("#filter").value = view.filter;
       pendingScroll = view.scroll;
     }
-    receive(receivedUpdate || !next ? state : next);
+    state = receivedUpdate || !next ? state : next;
+    if (route && (view?.reveal || !view?.expanded)) {
+      const clicked = state.saved.find(item => item.key === view?.contextBookmark && item.url === route.url);
+      if (clicked && view?.destination !== route.url) {
+        sidebarView = {...sidebarView,bookmarkKey:clicked.key,sourceUrl:clicked.url,destination:route.url};
+      }
+      renderTitle();
+      const current = currentBookmark;
+      if (current) {
+        archive = !!current.archived;
+        selectedFolder = current.folder;
+        const query = el("#filter").value.trim().toLowerCase();
+        const folder = state.folders.find(entry => entry.name === current.folder);
+        const searchable = [folderPath(current.folder),folder?.title,current.name,route.league,route.game];
+        if (query && !searchable.some(value => value?.toLowerCase().includes(query)))
+          el("#filter").value = "";
+        for (let id = current.folder; id; id = state.folders.find(folder => folder.name === id)?.parent)
+          expandedFolders.add(id);
+      }
+    }
+    receive(state);
+    viewReady = true;
+    rememberView({bookmarkKey:sidebarView.bookmarkKey || null,sourceUrl:sidebarView.sourceUrl || null,destination:sidebarView.destination || null});
   });
 })();

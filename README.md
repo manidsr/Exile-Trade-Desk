@@ -1,4 +1,4 @@
-# Exile Trade Desk 0.11.1
+# Exile Trade Desk 0.12.0
 
 A single bookmark sidebar for Path of Exile 1 and 2 trade searches.
 
@@ -13,6 +13,12 @@ After changing filters, **run the search** on the trade site. Open the original 
 Choose **New subfolder** from any folder menu to nest another folder. The bookmark editor shows full folder paths. **Open all in new tabs** opens each distinct search in that folder and its descendants in background tabs. The archive view opens only archived searches.
 
 Use a folder’s **··· → Move up / Move down** to change its position among visible sibling searches and folders, or drag its dotted grip. Moving a folder keeps its bookmarks and subfolders together. Drag a folder header above or below a search or another folder at the same level to reorder it. Drag a saved search onto a folder header to move it there, or to the upper or lower half of another bookmark to place it before or after that bookmark. The gold highlight marks the drop location.
+
+Folder badges count searches throughout the folder tree, including collapsed subfolders. Each tab remembers its own expanded folders and current bookmark. Use **Open in new tab**, Ctrl/Cmd-click, or middle-click to open one saved search. Opening a folder in new tabs reveals the corresponding bookmark in each tab.
+
+Choose **Move folder…** to move the entire folder to another parent or to **Top level**. **Delete folder** asks for confirmation before removing the folder, its subfolders, and all their current and archived bookmarks.
+
+Generic titles such as “Any shield” use equipment-class artwork. Unrecognized titles show a search icon.
 
 ## Update an existing installation
 
